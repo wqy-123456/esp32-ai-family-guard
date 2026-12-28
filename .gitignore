@@ -1,0 +1,10 @@
+.pio/
+.local/
+__pycache__/
+*.pyc
+firmware/src/local_seed.h
+firmware/src/generated_rules.h
+firmware/src/generated_web.h
+*.log
+.DS_Store
+Thumbs.db

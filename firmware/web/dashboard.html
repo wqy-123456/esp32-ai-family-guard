@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 家庭防诈去广告 DNS 守护盒</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --primary: #2563eb;
+    --primary-soft: #eff6ff;
+    --green: #059669;
+    --green-soft: #ecfdf5;
+    --red: #dc2626;
+    --red-soft: #fef2f2;
+    --amber: #d97706;
+    --amber-soft: #fffbeb;
+    --purple: #7c3aed;
+    --purple-soft: #f5f3ff;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+    padding-bottom: 48px;
+  }
+  .topbar {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+    color: #fff;
+    padding: 18px 20px 22px;
+    box-shadow: 0 4px 18px rgba(15,23,42,0.18);
+  }
+  .topbar-in {
+    max-width: 1180px; margin: 0 auto;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.28);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .brand h1 { font-size: 20px; font-weight: 800; letter-spacing: 0.3px; }
+  .brand p { font-size: 13px; color: #cbd5e1; margin-top: 2px; }
+  .top-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 700;
+    background: rgba(255,255,255,0.14); color: #fff;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #34d399; }
+  .dot.warn { background: #fbbf24; }
+  .dot.red { background: #f87171; }
+  .btn-top {
+    border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.12);
+    color: #fff; border-radius: 9px; padding: 7px 12px; font-size: 13px; font-weight: 600;
+    cursor: pointer; text-decoration: none;
+  }
+  .btn-top:hover { background: rgba(255,255,255,0.22); }
+
+  .container { max-width: 1180px; margin: -12px auto 0; padding: 0 16px; }
+
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px;
+  }
+  .kpi {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px; box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+  }
+  .kpi-label { font-size: 13px; color: var(--muted); font-weight: 600; }
+  .kpi-val { font-size: 26px; font-weight: 800; margin: 4px 0; letter-spacing: -0.5px; }
+  .kpi-sub { font-size: 12px; color: var(--muted); }
+  .c-red { color: var(--red); }
+  .c-green { color: var(--green); }
+  .c-blue { color: var(--primary); }
+  .c-purple { color: var(--purple); }
+
+  .tabs {
+    display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 14px;
+    border-bottom: 2px solid var(--border);
+  }
+  .tab {
+    border: none; background: transparent; color: var(--muted);
+    padding: 10px 16px; font-size: 14px; font-weight: 700; cursor: pointer;
+    border-radius: 10px 10px 0 0; white-space: nowrap; position: relative;
+  }
+  .tab.active { color: var(--primary); background: #fff; box-shadow: 0 -2px 0 inset var(--primary); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; margin-bottom: 16px; }
+  .grid-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px; box-shadow: 0 2px 8px rgba(15,23,42,0.03); margin-bottom: 16px;
+  }
+  .card-hd {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 14px; flex-wrap: wrap;
+  }
+  .card-hd h2 { font-size: 16px; font-weight: 800; }
+  .hint { font-size: 12px; color: var(--muted); }
+
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  input[type="text"], input[type="password"], select {
+    border: 1px solid #cbd5e1; border-radius: 9px; padding: 9px 12px;
+    font-size: 14px; color: var(--ink); background: #fff; outline: none;
+  }
+  input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,0.12); }
+  .grow { flex: 1; min-width: 180px; }
+
+  .btn {
+    border: none; border-radius: 9px; padding: 9px 15px; font-size: 14px; font-weight: 700;
+    cursor: pointer; background: var(--primary); color: #fff; transition: opacity .15s;
+  }
+  .btn:hover { opacity: 0.92; }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
+  .btn-ghost { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-green { background: var(--green); color: #fff; }
+  .btn-purple { background: var(--purple); color: #fff; }
+
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .chip {
+    background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 999px;
+    padding: 4px 10px; font-size: 12px; color: #334155; cursor: pointer;
+  }
+  .chip:hover { border-color: var(--primary); color: var(--primary); }
+
+  .ai-result {
+    margin-top: 14px; border-radius: 12px; padding: 14px;
+    border: 1px solid var(--border); background: #f8fafc; display: none;
+  }
+  .ai-result.show { display: block; }
+  .risk-bar-wrap { height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin: 8px 0; }
+  .risk-bar { height: 100%; width: 0; transition: width .35s; }
+
+  .toggles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .tgl {
+    display: flex; align-items: center; justify-content: space-between;
+    border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: #f8fafc;
+  }
+  .tgl-title { font-size: 14px; font-weight: 700; }
+  .tgl-sub { font-size: 12px; color: var(--muted); }
+  .switch { position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; cursor: pointer; inset: 0; background: #cbd5e1;
+    transition: .2s; border-radius: 24px;
+  }
+  .slider:before {
+    position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px;
+    background: #fff; transition: .2s; border-radius: 50%;
+  }
+  input:checked + .slider { background: var(--green); }
+  input:checked + .slider:before { transform: translateX(20px); }
+
+  .bar-track {
+    height: 14px; background: #e2e8f0; border-radius: 999px; overflow: hidden;
+    display: flex; margin: 8px 0;
+  }
+  .seg-bank { background: #2563eb; }
+  .seg-store { background: #7c3aed; }
+  .seg-other { background: #06b6d4; }
+
+  .stat-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px;
+  }
+  .mini {
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px;
+  }
+  .mini-k { font-size: 11px; color: var(--muted); }
+  .mini-v { font-size: 15px; font-weight: 800; margin-top: 2px; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  th { font-size: 12px; color: var(--muted); font-weight: 700; background: #f8fafc; white-space: nowrap; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+  .tag {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; white-space: nowrap;
+  }
+  .t-red { background: var(--red-soft); color: var(--red); }
+  .t-amber { background: var(--amber-soft); color: var(--amber); }
+  .t-green { background: var(--green-soft); color: var(--green); }
+  .t-purple { background: var(--purple-soft); color: var(--purple); }
+  .t-blue { background: var(--primary-soft); color: var(--primary); }
+  .t-gray { background: #f1f5f9; color: #475569; }
+
+  .alert-item {
+    border-left: 4px solid var(--red); background: #fff; border-top: 1px solid var(--border);
+    border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 12px; margin-bottom: 8px;
+  }
+  .alert-item.warn { border-left-color: var(--amber); }
+  .alert-item.info { border-left-color: var(--primary); }
+
+  .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 13px; font-weight: 700; color: #334155; }
+  .field.full { grid-column: 1 / -1; }
+
+  .toast {
+    position: fixed; right: 18px; bottom: 18px; z-index: 999;
+    background: #0f172a; color: #fff; padding: 11px 16px; border-radius: 10px;
+    font-size: 13px; font-weight: 600; box-shadow: 0 10px 24px rgba(0,0,0,0.22);
+    opacity: 0; pointer-events: none; transition: opacity .25s;
+  }
+  .toast.show { opacity: 1; }
+
+  @media (max-width: 900px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .grid-2, .grid-eq, .form-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .toggles, .stat-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="M9 12l2 2 4-4"/>
+        </svg>
+      </div>
+      <div>
+        <h1>AI 家庭防诈 · 去广告 DNS 守护盒</h1>
+        <p id="netSubtitle">ESP32-S3 双核并发 · 8MB PSRAM 规则引擎 · Qwen4 实时反诈</p>
+      </div>
+    </div>
+    <div class="top-right">
+      <span class="pill"><span class="dot" id="stateDot"></span><span id="stateText">守护运行中</span></span>
+      <button class="btn-top" onclick="toggleBypass()" id="bypassBtn">暂停 10 分钟</button>
+      <button class="btn-top" onclick="triggerHotReload()" id="reloadTopBtn">PSRAM 热重载</button>
+      <a class="btn-top" href="/warning?domain=yibao-butie-demo.top" target="_blank">预览红牌警告</a>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <section class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">累计拦截次数</div>
+      <div class="kpi-val c-red" id="kBlocked">0</div>
+      <div class="kpi-sub" id="kBlockedSub">诈骗 0 · 电视广告 0 · 网页 0 · AI 0</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">总 DNS 解析 / 查表耗时</div>
+      <div class="kpi-val c-blue" id="kQueries">0</div>
+      <div class="kpi-sub" id="kLatencySub">平均查表 0 μs · 缓存命中 0</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">PSRAM 稳态 / 峰值占用</div>
+      <div class="kpi-val c-purple" id="kPsram">0 MB</div>
+      <div class="kpi-sub" id="kPsramSub">规则库 0 条 · A/B 切换 0 次</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Qwen4 AI 研判 / 局域网设备</div>
+      <div class="kpi-val c-green" id="kAi">0 / 0</div>
+      <div class="kpi-sub" id="kAiSub">AI 自动封禁 0 · DNS 峰值并发 0</div>
+    </div>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="overview">总览与 AI 查验</button>
+    <button class="tab" data-tab="logs">实时 DNS 日志</button>
+    <button class="tab" data-tab="devices">局域网设备</button>
+    <button class="tab" data-tab="rules">黑白名单规则</button>
+    <button class="tab" data-tab="settings">配网与子女告警</button>
+  </nav>
+
+  <!-- TAB 1: OVERVIEW -->
+  <section class="panel active" id="tab-overview">
+    <div class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-hd">
+            <h2>Qwen4 多维度诈骗网址实时体检</h2>
+            <span class="hint">输入短信/微信里的可疑链接，直接调用板载 L1 + Qwen4 L2 双层研判</span>
+          </div>
+          <div class="row">
+            <input type="text" class="grow" id="aiDomainInput" placeholder="粘贴可疑域名或网址，例如 yibao-butie-cn.xyz">
+            <button class="btn btn-purple" id="aiCheckBtn" onclick="runAiCheck()">立即 AI 研判</button>
+          </div>
+          <div class="chips">
+            <span class="hint" style="align-self:center">一键示例：</span>
+            <button class="chip" onclick="fillAndCheck('yibao-butie-cn.xyz')">医保补贴钓鱼</button>
+            <button class="chip" onclick="fillAndCheck('kuaidi-lipei-verify.top')">快递理赔钓鱼</button>
+            <button class="chip" onclick="fillAndCheck('icbc-account-unfreeze-cn.cc')">假冒银行解冻</button>
+            <button class="chip" onclick="fillAndCheck('www.baidu.com')">正常网站对照</button>
+          </div>
+          <div class="ai-result" id="aiResult">
+            <div class="row" style="justify-content:space-between">
+              <strong id="arDomain" class="mono"></strong>
+              <span class="tag t-purple" id="arRiskTag">风险 0/100</span>
+            </div>
+            <div class="risk-bar-wrap"><div class="risk-bar" id="arBar"></div></div>
+            <div style="font-size:13px;margin:6px 0">
+              <strong>判别分类：</strong><span id="arType"></span>
+              &nbsp;|&nbsp; <strong>L1 规则库：</strong><span id="arL1"></span>
+              &nbsp;|&nbsp; <strong>耗时：</strong><span id="arTime"></span>
+            </div>
+            <div style="font-size:14px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px;margin-top:8px" id="arAdvice"></div>
+            <div class="row" style="margin-top:10px">
+              <a class="btn btn-sm btn-danger" id="arWarnLink" href="/warning" target="_blank">查看长辈红牌警告效果</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd">
+            <h2>防护策略开关（即时生效）</h2>
+            <span class="hint">按家庭需要随时开启/关闭各类拦截</span>
+          </div>
+          <div class="toggles">
+            <div class="tgl">
+              <div><div class="tgl-title">诈骗与钓鱼拦截</div><div class="tgl-sub">命中即弹长辈大字红牌</div></div>
+              <label class="switch"><input type="checkbox" id="sw_scam" onchange="saveToggles()"><span class="slider"></span></label>
+            </div>
+            <div class="tgl">
+              <div><div class="tgl-title">智能电视去广告</div><div class="tgl-sub">拦小米/海信/创维/酷开开机广告</div></div>
+              <label class="switch"><input type="checkbox" id="sw_tv" onchange="saveToggles()"><span class="slider"></span></label>
+            </div>
+            <div class="tgl">
+              <div><div class="tgl-title">网页与弹窗广告</div><div class="tgl-sub">8万+条 anti-AD 域名规则</div></div>
+              <label class="switch"><input type="checkbox" id="sw_web" onchange="saveToggles()"><span class="slider"></span></label>
+            </div>
+            <div class="tgl">
+              <div><div class="tgl-title">恶意软件与流氓 APK</div><div class="tgl-sub">阻止诱导下载木马应用</div></div>
+              <label class="switch"><input type="checkbox" id="sw_mal" onchange="saveToggles()"><span class="slider"></span></label>
+            </div>
+            <div class="tgl">
+              <div><div class="tgl-title">Qwen4 AI 二级语义研判</div><div class="tgl-sub">对未收录可疑新域名异步查验</div></div>
+              <label class="switch"><input type="checkbox" id="sw_ai" onchange="saveToggles()"><span class="slider"></span></label>
+            </div>
+            <div class="tgl">
+              <div><div class="tgl-title">子女 Webhook 实时告警</div><div class="tgl-sub">老人点高危链接/陌生设备蹭网推送</div></div>
+              <label class="switch"><input type="checkbox" id="sw_push" onchange="saveToggles()"><span class="slider"></span></label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-hd">
+            <h2>PSRAM 双缓冲 &amp; FreeRTOS 双核监控</h2>
+            <button class="btn btn-sm btn-ghost" onclick="triggerHotReload()">A/B 零中断热重载</button>
+          </div>
+          <div class="row" style="justify-content:space-between;font-size:13px">
+            <span>PSRAM 占用：<strong id="memUsedStr">0 / 8.00 MB</strong></span>
+            <span>双缓冲峰值：<strong id="memPeakStr" class="c-purple">0 MB</strong></span>
+          </div>
+          <div class="bar-track" title="蓝色: 规则库Bank | 紫色: 状态缓存环 | 青色: 系统/网络PSRAM">
+            <div class="seg-bank" id="barBank" style="width:0%"></div>
+            <div class="seg-store" id="barStore" style="width:0%"></div>
+            <div class="seg-other" id="barOther" style="width:0%"></div>
+          </div>
+          <div class="hint" id="memLegend">蓝色=规则引擎 Bank · 紫色=日志/DNS/AI 状态环 · 内部 SRAM 剩余 0 KB</div>
+
+          <div class="stat-grid">
+            <div class="mini"><div class="mini-k">当前生效 Bank</div><div class="mini-v" id="stBank">Bank A</div></div>
+            <div class="mini"><div class="mini-k">已装载规则总数</div><div class="mini-v" id="stTotalRules">0</div></div>
+            <div class="mini"><div class="mini-k">热切换次数 / 耗时</div><div class="mini-v" id="stSwap">0 / 0ms</div></div>
+            <div class="mini"><div class="mini-k">Core1 dnsTask 剩余栈</div><div class="mini-v" id="stDnsStack">0 B</div></div>
+            <div class="mini"><div class="mini-k">Core0 aiTask 剩余栈</div><div class="mini-v" id="stAiStack">0 B</div></div>
+            <div class="mini"><div class="mini-k">Core1 lan / Core0 hw</div><div class="mini-v" id="stOtherStack">0 / 0 B</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd">
+            <h2>最新告警与子女推送记录</h2>
+            <span class="hint" id="alertCountHint">0 条</span>
+          </div>
+          <div id="alertsBox"><div class="hint">暂无告警记录。当家人误触诈骗域名或发现新设备连入时，会实时显示在这里。</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd">
+        <h2>Qwen4 AI 历史研判记录</h2>
+        <span class="hint">风险评分 &ge; 70 自动永久录入本地常态反诈库（断电不丢失，后续 L1 微秒拦截免再调 AI）</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>域名</th><th>风险分</th><th>诈骗类型</th><th>给长辈的防诈建议</th><th>处理</th></tr>
+          </thead>
+          <tbody id="verdictsBody"><tr><td colspan="5" class="hint">暂无 AI 研判记录，可在上方输入可疑网址立即实测。</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: DNS LOGS -->
+  <section class="panel" id="tab-logs">
+    <div class="card">
+      <div class="card-hd">
+        <h2>实时 DNS 查询与拦截流水</h2>
+        <div class="row">
+          <select id="logFilter" onchange="renderLogs()">
+            <option value="all">全部记录</option>
+            <option value="blocked">仅看已拦截</option>
+            <option value="scam">仅看诈骗/AI高危</option>
+            <option value="tv_ad">仅看电视广告</option>
+            <option value="allow">仅看已放行</option>
+          </select>
+          <input type="text" id="logSearch" placeholder="按域名/IP搜索" oninput="renderLogs()" style="width:170px">
+          <button class="btn btn-sm btn-ghost" onclick="loadLogs()">立即刷新</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>#</th><th>客户端 IP</th><th>访问域名</th><th>动作</th><th>分类</th><th>耗时</th><th>快捷操作</th></tr>
+          </thead>
+          <tbody id="logsBody"><tr><td colspan="7" class="hint">等待 DNS 请求...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: LAN DEVICES -->
+  <section class="panel" id="tab-devices">
+    <div class="card">
+      <div class="card-hd">
+        <h2>局域网设备防蹭网与守护统计</h2>
+        <button class="btn btn-sm btn-ghost" onclick="loadDevices()">刷新设备表</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>设备备注名</th><th>IP 地址</th><th>MAC 地址</th><th>信任状态</th><th>查询 / 拦截 / 触诈</th><th>操作</th></tr>
+          </thead>
+          <tbody id="devicesBody"><tr><td colspan="6" class="hint">正在扫描局域网 ARP 与热点客户端...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: CUSTOM RULES -->
+  <section class="panel" id="tab-rules">
+    <div class="card">
+      <div class="card-hd">
+        <h2>自定义白名单与黑名单（持久化保存到 Flash）</h2>
+        <span class="hint">支持父域名后缀匹配（例如拉黑 example.com 会同步拦截 *.example.com）</span>
+      </div>
+      <div class="row" style="margin-bottom:14px">
+        <input type="text" class="grow" id="customDomain" placeholder="输入域名，例如 bad-site.xyz 或 trusted-bank.com">
+        <select id="customCat">
+          <option value="0">加入白名单（强制放行）</option>
+          <option value="1">加入诈骗高危黑名单（弹红牌）</option>
+          <option value="2">加入电视广告黑名单（0.0.0.0）</option>
+          <option value="6">加入手动黑名单（0.0.0.0）</option>
+        </select>
+        <button class="btn" onclick="addCustomRule()">添加规则</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>域名</th><th>类型</th><th>操作</th></tr></thead>
+          <tbody id="customRulesBody"><tr><td colspan="3" class="hint">暂无自定义规则</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: SETTINGS -->
+  <section class="panel" id="tab-settings">
+    <div class="grid-eq">
+      <div class="card">
+        <div class="card-hd">
+          <h2>家庭 Wi-Fi 与上游 DNS 配网</h2>
+          <button class="btn btn-sm btn-ghost" id="scanBtn" onclick="scanWifi()">扫描周围 Wi-Fi</button>
+        </div>
+        <div id="wifiScanList" class="chips" style="margin-bottom:12px"></div>
+        <div class="form-grid">
+          <div class="field">
+            <label>家庭路由器 Wi-Fi 名称 (SSID)</label>
+            <input type="text" id="cfgSsid" placeholder="输入 2.4GHz Wi-Fi 名称">
+          </div>
+          <div class="field">
+            <label>Wi-Fi 密码（留空则保持原密码）</label>
+            <input type="password" id="cfgPass" placeholder="留空不修改">
+          </div>
+          <div class="field">
+            <label>主上游 DNS</label>
+            <input type="text" id="cfgDns1" placeholder="223.5.5.5">
+          </div>
+          <div class="field">
+            <label>备用上游 DNS</label>
+            <input type="text" id="cfgDns2" placeholder="119.29.29.29">
+          </div>
+        </div>
+        <div style="margin-top:14px">
+          <button class="btn" onclick="saveNetworkConfig()">保存并连接 Wi-Fi</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <h2>Qwen4 AI 与子女告警推送通道</h2>
+          <button class="btn btn-sm btn-green" onclick="testWebhook()">发送测试推送</button>
+        </div>
+        <div class="form-grid">
+          <div class="field full">
+            <label>OpenAI 兼容接口地址</label>
+            <input type="text" id="cfgAiEp">
+          </div>
+          <div class="field">
+            <label>模型名称</label>
+            <input type="text" id="cfgAiModel" placeholder="qwen4-35b-a3b">
+          </div>
+          <div class="field">
+            <label>API Key（留空保持当前 Key）</label>
+            <input type="password" id="cfgAiKey" placeholder="当前已配置">
+          </div>
+          <div class="field full">
+            <label>子女告警 Webhook（支持 Server酱 / Bark / PushPlus / 钉钉 / 飞书 / 企业微信）</label>
+            <input type="text" id="cfgWebhook" placeholder="https://sctapi.ftqq.com/xxx.send 或 Bark/钉钉机器人 URL">
+          </div>
+        </div>
+        <div style="margin-top:14px">
+          <button class="btn btn-purple" onclick="saveAiConfig()">保存 AI 与推送配置</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd">
+        <h2>如何让全家人手机与智能电视受保护？（零 App 安装）</h2>
+      </div>
+      <div style="font-size:14px;color:#334155;line-height:1.8">
+        <p><strong>方式 A（全家生效，推荐送父母）：</strong>登录家中路由器后台 &rarr; 找到「DHCP 服务器 / 局域网 DNS」 &rarr; 将首选 DNS 改为本守护盒的局域网 IP：<strong class="mono" id="guideIp">获取中...</strong>（保存后全屋手机、平板、电视自动零感防诈去广告）。</p>
+        <p><strong>方式 B（单台手机/电脑立刻体验）：</strong>在手机 Wi-Fi 详情中将 DNS 改为手动，填入 <strong class="mono" id="guideIp2">获取中...</strong>；或者直接连接守护盒自带热点 <strong class="mono" id="guideAp">AI-Guard</strong>（密码默认 <span class="mono">12345678</span>）。</p>
+        <p><strong>物理应急按键：</strong>若家里遇到特殊网页需临时放行，<strong>短按 ESP32-S3 板载 BOOT 键</strong>即可暂停拦截 10 分钟（板载 RGB 灯变为蓝光呼吸），10 分钟后自动恢复守护。</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let lastStatus = null;
+let cachedLogs = [];
+let configLoadedOnce = false;
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function fmtMB(bytes) {
+  return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+}
+
+function fmtUptime(sec) {
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  return (h > 0 ? h + 'h ' : '') + m + 'm ' + s + 's';
+}
+
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    const id = btn.dataset.tab;
+    document.getElementById('tab-' + id).classList.add('active');
+    if (id === 'logs') loadLogs();
+    if (id === 'devices') loadDevices();
+    if (id === 'rules') loadCustomRules();
+  });
+});
+
+async function loadStatus() {
+  try {
+    const res = await fetch('/api/status', { cache: 'no-store' });
+    const d = await res.json();
+    lastStatus = d;
+
+    const dev = d.device, mem = d.memory, r = d.rules, c = d.counters, t = d.tasks, cfg = d.config;
+    const ipShow = dev.staConnected ? dev.staIp : dev.apIp;
+    document.getElementById('netSubtitle').textContent =
+      (dev.staConnected ? ('已连入 ' + dev.staSsid + ' (' + dev.staIp + ', ' + dev.staRssi + 'dBm)') : ('热点模式 ' + dev.apSsid + ' (' + dev.apIp + ')'))
+      + ' · 运行 ' + fmtUptime(dev.uptimeSec);
+
+    const dot = document.getElementById('stateDot');
+    const stTxt = document.getElementById('stateText');
+    const byBtn = document.getElementById('bypassBtn');
+    if (r.reloading) {
+      dot.className = 'dot warn';
+      stTxt.textContent = '规则热重载中...';
+    } else if (dev.bypassActive) {
+      dot.className = 'dot warn';
+      stTxt.textContent = '旁路放行中 (' + dev.bypassRemainSec + 's)';
+      byBtn.textContent = '立即恢复拦截';
+    } else {
+      dot.className = 'dot';
+      stTxt.textContent = '全天候守护中';
+      byBtn.textContent = '暂停 10 分钟';
+    }
+
+    document.getElementById('kBlocked').textContent = c.blockedTotal;
+    document.getElementById('kBlockedSub').textContent =
+      '诈骗 ' + c.blockedScam + ' · 电视广告 ' + c.blockedTvAd + ' · 网页 ' + c.blockedWebAd + ' · AI ' + c.blockedAi;
+
+    document.getElementById('kQueries').textContent = c.totalQueries;
+    document.getElementById('kLatencySub').textContent =
+      '平均查表 ' + r.avgLookupUs + ' μs (峰值 ' + r.maxLookupUs + ' μs) · 缓存命中 ' + c.cacheHits;
+
+    document.getElementById('kPsram').textContent = fmtMB(mem.managedPsramTotal) + ' / ' + fmtMB(mem.managedPsramPeak);
+    document.getElementById('kPsramSub').textContent =
+      '规则库 ' + r.totalRules.toLocaleString() + ' 条 · A/B 热切 ' + r.swapCount + ' 次';
+
+    document.getElementById('kAi').textContent = c.aiAnalyzed + ' 次 / 封 ' + c.aiBlocked;
+    document.getElementById('kAiSub').textContent =
+      '队列 ' + c.aiQueueDepth + ' · DNS 峰值并发 ' + c.dnsPeakInflight + ' (当前 ' + c.dnsInflight + ')';
+
+    // Memory bars
+    const tot = mem.psramTotal || (8 * 1024 * 1024);
+    const pBank = Math.min(100, (mem.engineBankBytes / tot) * 100);
+    const pStore = Math.min(100 - pBank, (mem.storePsramBytes / tot) * 100);
+    const otherBytes = Math.max(0, mem.psramUsed - mem.engineBankBytes - mem.storePsramBytes);
+    const pOther = Math.min(100 - pBank - pStore, (otherBytes / tot) * 100);
+    document.getElementById('barBank').style.width = pBank.toFixed(1) + '%';
+    document.getElementById('barStore').style.width = pStore.toFixed(1) + '%';
+    document.getElementById('barOther').style.width = pOther.toFixed(1) + '%';
+    document.getElementById('memUsedStr').textContent = fmtMB(mem.psramUsed) + ' / ' + fmtMB(tot);
+    document.getElementById('memPeakStr').textContent = fmtMB(mem.managedPsramPeak);
+    document.getElementById('memLegend').textContent =
+      '规则Bank ' + fmtMB(mem.engineBankBytes) + ' + 状态缓存环 ' + fmtMB(mem.storePsramBytes) +
+      ' · 内部SRAM剩余 ' + Math.round(mem.sramFree / 1024) + ' KB';
+
+    document.getElementById('stBank').textContent = r.activeBank === 0 ? 'Bank A' : 'Bank B';
+    document.getElementById('stTotalRules').textContent = r.totalRules.toLocaleString();
+    document.getElementById('stSwap').textContent = r.swapCount + ' 次 / ' + r.lastSwapMs + 'ms';
+    document.getElementById('stDnsStack').textContent = t.dnsStackFree + ' B';
+    document.getElementById('stAiStack').textContent = t.aiStackFree + ' B';
+    document.getElementById('stOtherStack').textContent = t.lanStackFree + ' / ' + t.hwStackFree + ' B';
+
+    // Sync toggles
+    document.getElementById('sw_scam').checked = cfg.enable_scam;
+    document.getElementById('sw_tv').checked = cfg.enable_tv_ad;
+    document.getElementById('sw_web').checked = cfg.enable_web_ad;
+    document.getElementById('sw_mal').checked = cfg.enable_malware;
+    document.getElementById('sw_ai').checked = cfg.enable_ai_l2;
+    document.getElementById('sw_push').checked = cfg.enable_alert_push;
+
+    document.getElementById('guideIp').textContent = ipShow;
+    document.getElementById('guideIp2').textContent = ipShow;
+    document.getElementById('guideAp').textContent = dev.apSsid;
+
+    if (!configLoadedOnce) {
+      configLoadedOnce = true;
+      document.getElementById('cfgSsid').value = cfg.wifi_ssid || '';
+      document.getElementById('cfgDns1').value = cfg.upstream_dns1 || '223.5.5.5';
+      document.getElementById('cfgDns2').value = cfg.upstream_dns2 || '119.29.29.29';
+      document.getElementById('cfgAiEp').value = cfg.ai_endpoint || '';
+      document.getElementById('cfgAiModel').value = cfg.ai_model || '';
+      document.getElementById('cfgAiKey').placeholder = cfg.has_ai_key ? ('已配置: ' + cfg.ai_key_masked + '（留空不变）') : '请输入 API Key';
+      document.getElementById('cfgWebhook').value = cfg.webhook_url || '';
+    }
+  } catch (e) {}
+}
+
+async function loadAlerts() {
+  try {
+    const res = await fetch('/api/alerts', { cache: 'no-store' });
+    const d = await res.json();
+    const box = document.getElementById('alertsBox');
+    document.getElementById('alertCountHint').textContent = (d.items || []).length + ' 条';
+    if (!d.items || !d.items.length) {
+      box.innerHTML = '<div class="hint">暂无告警记录。当家人误触诈骗域名或发现新设备连入时，会实时显示在这里。</div>';
+      return;
+    }
+    box.innerHTML = d.items.slice(0, 8).map(a => `
+      <div class="alert-item ${esc(a.level)}">
+        <div class="row" style="justify-content:space-between">
+          <strong style="font-size:13px">${esc(a.title)}</strong>
+          <span class="tag ${a.webhookSent ? 't-green' : 't-gray'}">${a.webhookSent ? '已推子女' : '本地记录'}</span>
+        </div>
+        <div style="font-size:12px;color:#475569;margin-top:3px">${esc(a.detail)}</div>
+      </div>
+    `).join('');
+  } catch (e) {}
+}
+
+async function loadVerdicts() {
+  try {
+    const res = await fetch('/api/verdicts', { cache: 'no-store' });
+    const d = await res.json();
+    const tb = document.getElementById('verdictsBody');
+    if (!d.items || !d.items.length) {
+      tb.innerHTML = '<tr><td colspan="5" class="hint">暂无 AI 研判记录，可在上方输入可疑网址立即实测。</td></tr>';
+      return;
+    }
+    tb.innerHTML = d.items.map(v => {
+      const cls = v.risk >= 70 ? 't-red' : (v.risk >= 45 ? 't-amber' : 't-green');
+      return `<tr>
+        <td class="mono"><strong>${esc(v.domain)}</strong></td>
+        <td><span class="tag ${cls}">${v.risk} / 100</span></td>
+        <td>${esc(v.scamType)}</td>
+        <td style="max-width:340px">${esc(v.advice)}</td>
+        <td>${v.autoBlocked ? '<span class="tag t-red">已永久入常态库</span>' : '<span class="tag t-green">已放行</span>'}</td>
+      </tr>`;
+    }).join('');
+  } catch (e) {}
+}
+
+async function loadLogs() {
+  try {
+    const res = await fetch('/api/logs', { cache: 'no-store' });
+    const d = await res.json();
+    cachedLogs = d.items || [];
+    renderLogs();
+  } catch (e) {}
+}
+
+function renderLogs() {
+  const f = document.getElementById('logFilter').value;
+  const q = document.getElementById('logSearch').value.trim().toLowerCase();
+  const list = cachedLogs.filter(x => {
+    if (f === 'blocked' && x.action !== 'block_l1' && x.action !== 'block_ai') return false;
+    if (f === 'scam' && x.cat !== 'scam' && x.cat !== 'ai_scam' && x.cat !== 'malware') return false;
+    if (f === 'tv_ad' && x.cat !== 'tv_ad') return false;
+    if (f === 'allow' && x.action !== 'allow' && x.action !== 'cache') return false;
+    if (q && !x.domain.toLowerCase().includes(q) && !x.ip.includes(q)) return false;
+    return true;
+  });
+  const tb = document.getElementById('logsBody');
+  if (!list.length) {
+    tb.innerHTML = '<tr><td colspan="7" class="hint">当前筛选条件下暂无 DNS 记录</td></tr>';
+    return;
+  }
+  const actBadge = a => {
+    if (a === 'block_l1') return '<span class="tag t-red">L1 拦截</span>';
+    if (a === 'block_ai') return '<span class="tag t-purple">AI 封禁</span>';
+    if (a === 'cache') return '<span class="tag t-blue">缓存命中</span>';
+    if (a === 'bypass') return '<span class="tag t-amber">旁路放行</span>';
+    return '<span class="tag t-green">正常解析</span>';
+  };
+  tb.innerHTML = list.map(x => `
+    <tr>
+      <td class="mono">${x.seq}</td>
+      <td class="mono">${esc(x.ip)}</td>
+      <td class="mono">${esc(x.domain)}</td>
+      <td>${actBadge(x.action)}</td>
+      <td><span class="tag t-gray">${esc(x.cat)}</span></td>
+      <td class="mono">${x.us} μs</td>
+      <td>
+        <button class="btn btn-sm btn-ghost" onclick="quickRule('${esc(x.domain)}',0)">白名单</button>
+        <button class="btn btn-sm btn-danger" onclick="quickRule('${esc(x.domain)}',1)">拉黑</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function loadDevices() {
+  try {
+    const res = await fetch('/api/devices', { cache: 'no-store' });
+    const d = await res.json();
+    const tb = document.getElementById('devicesBody');
+    if (!d.items || !d.items.length) {
+      tb.innerHTML = '<tr><td colspan="6" class="hint">暂未发现设备，使用本设备作为 DNS 后会自动出现。</td></tr>';
+      return;
+    }
+    tb.innerHTML = d.items.map((dev, i) => `
+      <tr>
+        <td><input type="text" id="devName_${i}" value="${esc(dev.name || '')}" placeholder="如：妈妈手机 / 客厅电视" style="width:150px;padding:5px 8px"></td>
+        <td class="mono">${esc(dev.ip)}</td>
+        <td class="mono">${esc(dev.mac || '-')}</td>
+        <td><span class="tag ${dev.trusted ? 't-green' : 't-amber'}">${dev.trusted ? '家人可信' : '未标记'}</span></td>
+        <td class="mono">${dev.queries} / ${dev.blocked} / <strong class="${dev.scamHits ? 'c-red' : ''}">${dev.scamHits}</strong></td>
+        <td>
+          <button class="btn btn-sm btn-green" onclick="saveDevice('${esc(dev.ip)}', ${i}, ${!dev.trusted})">${dev.trusted ? '取消可信' : '设为家人'}</button>
+          <button class="btn btn-sm btn-ghost" onclick="saveDevice('${esc(dev.ip)}', ${i}, ${dev.trusted})">改备注</button>
+        </td>
+      </tr>
+    `).join('');
+  } catch (e) {}
+}
+
+async function saveDevice(ip, idx, trusted) {
+  const name = document.getElementById('devName_' + idx).value.trim();
+  const res = await fetch('/api/device/update', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ ip, name, trusted })
+  });
+  const d = await res.json();
+  toast(d.ok ? '设备状态已保存' : ('保存失败: ' + (d.error || '')));
+  loadDevices();
+}
+
+async function loadCustomRules() {
+  try {
+    const res = await fetch('/api/custom-rules', { cache: 'no-store' });
+    const d = await res.json();
+    const tb = document.getElementById('customRulesBody');
+    if (!d.items || !d.items.length) {
+      tb.innerHTML = '<tr><td colspan="3" class="hint">暂无自定义黑白名单规则</td></tr>';
+      return;
+    }
+    tb.innerHTML = d.items.map(r => `
+      <tr>
+        <td class="mono"><strong>${esc(r.domain)}</strong></td>
+        <td><span class="tag ${r.category === 0 ? 't-green' : 't-red'}">${r.category === 0 ? '白名单放行' : esc(r.catName)}</span></td>
+        <td><button class="btn btn-sm btn-ghost" onclick="removeCustomRule('${esc(r.domain)}')">删除</button></td>
+      </tr>
+    `).join('');
+  } catch (e) {}
+}
+
+async function addCustomRule() {
+  const domain = document.getElementById('customDomain').value.trim();
+  const category = parseInt(document.getElementById('customCat').value, 10);
+  if (!domain) return toast('请输入域名');
+  await quickRule(domain, category);
+  document.getElementById('customDomain').value = '';
+  loadCustomRules();
+}
+
+async function quickRule(domain, category) {
+  const res = await fetch('/api/custom-rules', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ action: 'add', domain, category })
+  });
+  const d = await res.json();
+  toast(d.ok ? ('已更新规则: ' + domain) : ('操作失败: ' + (d.error || '')));
+  loadStatus();
+}
+
+async function removeCustomRule(domain) {
+  const res = await fetch('/api/custom-rules', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ action: 'remove', domain })
+  });
+  const d = await res.json();
+  toast(d.ok ? '已删除规则' : '删除失败');
+  loadCustomRules();
+  loadStatus();
+}
+
+function fillAndCheck(dom) {
+  document.getElementById('aiDomainInput').value = dom;
+  runAiCheck();
+}
+
+async function runAiCheck() {
+  const domain = document.getElementById('aiDomainInput').value.trim();
+  if (!domain) return toast('请输入要研判的网址或域名');
+  const btn = document.getElementById('aiCheckBtn');
+  btn.disabled = true;
+  btn.textContent = 'Qwen4 研判中...';
+  try {
+    const res = await fetch('/api/ai/check', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ domain })
+    });
+    const d = await res.json();
+    if (!d.ok) {
+      toast('AI 研判失败: ' + (d.error || '请检查 Wi-Fi 联网和 API Key'));
+      return;
+    }
+    const v = d.verdict;
+    const box = document.getElementById('aiResult');
+    box.classList.add('show');
+    document.getElementById('arDomain').textContent = v.domain;
+    const tag = document.getElementById('arRiskTag');
+    tag.textContent = '风险评分 ' + v.risk + '/100' + (v.autoBlocked ? ' · 已永久入常态库' : '');
+    tag.className = 'tag ' + (v.risk >= 70 ? 't-red' : (v.risk >= 45 ? 't-amber' : 't-green'));
+    const bar = document.getElementById('arBar');
+    bar.style.width = v.risk + '%';
+    bar.style.background = v.risk >= 70 ? '#dc2626' : (v.risk >= 45 ? '#d97706' : '#059669');
+    document.getElementById('arType').textContent = v.scamType + ' (' + v.category + ')';
+    document.getElementById('arL1').textContent = d.l1Blocked ? ('已命中 (' + d.l1Category + ')') : '未收录（由 AI L2 补位）';
+    document.getElementById('arTime').textContent = d.elapsedMs + ' ms';
+    document.getElementById('arAdvice').textContent = '长辈防诈建议：' + v.advice;
+    document.getElementById('arWarnLink').href = '/warning?domain=' + encodeURIComponent(v.domain);
+    loadVerdicts();
+    loadAlerts();
+    loadStatus();
+  } catch (e) {
+    toast('请求超时或网络异常');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '立即 AI 研判';
+  }
+}
+
+async function saveToggles() {
+  const payload = {
+    enable_scam: document.getElementById('sw_scam').checked,
+    enable_tv_ad: document.getElementById('sw_tv').checked,
+    enable_web_ad: document.getElementById('sw_web').checked,
+    enable_malware: document.getElementById('sw_mal').checked,
+    enable_ai_l2: document.getElementById('sw_ai').checked,
+    enable_alert_push: document.getElementById('sw_push').checked,
+  };
+  const res = await fetch('/api/config', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(payload)
+  });
+  const d = await res.json();
+  toast(d.ok ? '防护策略已实时更新' : '保存失败');
+}
+
+async function triggerHotReload() {
+  toast('正在 PSRAM 备用 Bank 构建规则库并执行 RCU 原子切换...');
+  const res = await fetch('/api/rules/reload', { method: 'POST' });
+  const d = await res.json();
+  if (d.ok) {
+    toast('A/B 热重载完成！已切换至 Bank ' + (d.activeBank === 0 ? 'A' : 'B') + '，耗时 ' + d.lastSwapMs + ' ms，峰值 ' + fmtMB(d.peakBankBytes));
+    loadStatus();
+  } else {
+    toast('热重载失败');
+  }
+}
+
+async function toggleBypass() {
+  const res = await fetch('/api/bypass', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ action: 'toggle', minutes: 10 })
+  });
+  const d = await res.json();
+  toast(d.bypassActive ? ('已暂停拦截 10 分钟') : '已恢复全天候拦截守护');
+  loadStatus();
+}
+
+async function scanWifi() {
+  const btn = document.getElementById('scanBtn');
+  btn.disabled = true; btn.textContent = '扫描中...';
+  try {
+    const res = await fetch('/api/wifi/scan', { cache: 'no-store' });
+    const d = await res.json();
+    const box = document.getElementById('wifiScanList');
+    if (!d.items || !d.items.length) {
+      box.innerHTML = '<span class="hint">未扫描到 2.4GHz Wi-Fi</span>';
+      return;
+    }
+    box.innerHTML = d.items.map(w => `
+      <button class="chip" onclick="document.getElementById('cfgSsid').value='${esc(w.ssid)}'">${esc(w.ssid)} (${w.rssi}dBm)</button>
+    `).join('');
+  } finally {
+    btn.disabled = false; btn.textContent = '扫描周围 Wi-Fi';
+  }
+}
+
+async function saveNetworkConfig() {
+  const ssid = document.getElementById('cfgSsid').value.trim();
+  const pass = document.getElementById('cfgPass').value;
+  const payload = {
+    wifi_ssid: ssid,
+    wifi_pass: pass.length ? pass : '__KEEP__',
+    upstream_dns1: document.getElementById('cfgDns1').value.trim(),
+    upstream_dns2: document.getElementById('cfgDns2').value.trim(),
+  };
+  const res = await fetch('/api/config', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(payload)
+  });
+  const d = await res.json();
+  toast(d.wifiReconnect ? '已保存，正在重新连接家庭 Wi-Fi...' : '网络配置已保存');
+}
+
+async function saveAiConfig() {
+  const key = document.getElementById('cfgAiKey').value.trim();
+  const payload = {
+    ai_endpoint: document.getElementById('cfgAiEp').value.trim(),
+    ai_model: document.getElementById('cfgAiModel').value.trim(),
+    ai_key: key.length ? key : '__KEEP__',
+    webhook_url: document.getElementById('cfgWebhook').value.trim(),
+  };
+  const res = await fetch('/api/config', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(payload)
+  });
+  const d = await res.json();
+  if (d.ok) {
+    document.getElementById('cfgAiKey').value = '';
+    toast('AI 与子女推送配置已保存');
+    loadStatus();
+  }
+}
+
+async function testWebhook() {
+  const url = document.getElementById('cfgWebhook').value.trim();
+  toast('正在发送测试推送...');
+  const res = await fetch('/api/webhook/test', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ webhook_url: url })
+  });
+  const d = await res.json();
+  toast(d.ok ? ('推送成功！HTTP ' + d.httpCode) : ('推送失败: ' + (d.error || ('HTTP ' + d.httpCode))));
+}
+
+loadStatus();
+loadAlerts();
+loadVerdicts();
+setInterval(() => {
+  loadStatus();
+  loadAlerts();
+  loadVerdicts();
+  if (document.getElementById('tab-logs').classList.contains('active')) loadLogs();
+}, 3000);
+</script>
+</body>
+</html>

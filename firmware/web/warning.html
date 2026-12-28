@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=2">
+<title>高危风险拦截 · AI 家庭守护盒</title>
+<style>
+  :root {
+    --red: #dc2626;
+    --red-dark: #991b1b;
+    --red-bg: #fef2f2;
+    --amber: #d97706;
+    --green: #059669;
+    --ink: #111827;
+    --muted: #4b5563;
+    --card: #ffffff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    background: linear-gradient(180deg, #991b1b 0%, #b91c1c 220px, #f3f4f6 220px, #f3f4f6 100%);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 20px 14px 40px;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; }
+  .hero {
+    text-align: center;
+    color: #fff;
+    padding: 12px 8px 22px;
+  }
+  .shield {
+    width: 78px; height: 78px; margin: 0 auto 12px;
+    background: rgba(255,255,255,0.16);
+    border: 3px solid rgba(255,255,255,0.85);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .hero h1 { font-size: 28px; font-weight: 800; letter-spacing: 1px; margin-bottom: 6px; }
+  .hero p { font-size: 17px; opacity: 0.95; }
+
+  .card {
+    background: var(--card);
+    border-radius: 18px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.12);
+    padding: 22px 20px;
+    margin-bottom: 16px;
+  }
+  .domain-box {
+    background: var(--red-bg);
+    border: 2px solid #fca5a5;
+    border-radius: 12px;
+    padding: 14px 16px;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .domain-label { font-size: 14px; color: var(--red-dark); font-weight: 700; margin-bottom: 4px; }
+  .domain-val {
+    font-size: 22px; font-weight: 800; color: var(--red);
+    word-break: break-all; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .badges {
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px;
+  }
+  .badge {
+    display: inline-block; padding: 5px 12px; border-radius: 999px;
+    font-size: 14px; font-weight: 700;
+  }
+  .b-red { background: #fee2e2; color: #b91c1c; }
+  .b-amber { background: #fef3c7; color: #92400e; }
+  .b-ai { background: #e0e7ff; color: #3730a3; }
+
+  .advice-box {
+    background: #fffbeb;
+    border-left: 6px solid var(--amber);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 18px;
+  }
+  .advice-title { font-size: 18px; font-weight: 800; color: #92400e; margin-bottom: 6px; }
+  .advice-text { font-size: 19px; font-weight: 600; color: #1f2937; }
+
+  .rules {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px;
+  }
+  .rule {
+    background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 12px;
+    padding: 12px 8px; text-align: center;
+  }
+  .rule-ico { font-size: 26px; margin-bottom: 4px; }
+  .rule-txt { font-size: 15px; font-weight: 700; color: #111827; }
+
+  .btn-main {
+    display: block; width: 100%; border: none; border-radius: 14px;
+    background: var(--green); color: #fff;
+    font-size: 21px; font-weight: 800; padding: 16px;
+    cursor: pointer; text-align: center; text-decoration: none;
+    box-shadow: 0 6px 16px rgba(5,150,105,0.28);
+  }
+  .btn-main:active { transform: scale(0.99); }
+
+  .sub-note {
+    text-align: center; font-size: 14px; color: var(--muted); margin-top: 12px;
+  }
+
+  details {
+    margin-top: 16px; border-top: 1px dashed #d1d5db; padding-top: 14px;
+  }
+  summary {
+    font-size: 15px; color: #6b7280; cursor: pointer; text-align: center;
+    user-select: none;
+  }
+  .family-actions {
+    margin-top: 14px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .btn-sec {
+    width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #d1d5db;
+    background: #fff; color: #374151; font-size: 15px; font-weight: 600;
+    cursor: pointer; text-align: center; text-decoration: none;
+  }
+  .btn-sec:hover { background: #f9fafb; }
+  .msg {
+    margin-top: 10px; padding: 10px 12px; border-radius: 8px;
+    font-size: 15px; font-weight: 600; display: none; text-align: center;
+  }
+  .msg.ok { display: block; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+  .msg.err { display: block; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+
+  .footer {
+    text-align: center; font-size: 13px; color: #6b7280; margin-top: 10px;
+  }
+  @media (max-width: 480px) {
+    .hero h1 { font-size: 24px; }
+    .rules { grid-template-columns: 1fr; }
+    .rule { display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px 14px; }
+    .rule-ico { margin-bottom: 0; font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="shield" aria-hidden="true">
+      <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        <line x1="12" y1="8" x2="12" y2="12"/>
+        <line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+    </div>
+    <h1>请勿继续！高危风险网站</h1>
+    <p>已由家庭「AI 反诈守护盒」自动为您拦截</p>
+  </div>
+
+  <div class="card">
+    <div class="domain-box">
+      <div class="domain-label">被拦截的危险网址</div>
+      <div class="domain-val" id="dom">正在识别...</div>
+      <div class="badges">
+        <span class="badge b-red" id="catBadge">高危诈骗/钓鱼</span>
+        <span class="badge b-amber" id="riskBadge">风险评分 90/100</span>
+        <span class="badge b-ai" id="aiBadge" style="display:none">Qwen4 AI 语义研判</span>
+      </div>
+    </div>
+
+    <div class="advice-box">
+      <div class="advice-title" id="scamType">风险提示</div>
+      <div class="advice-text" id="advice">请勿在此网页输入银行卡号、身份证号、短信验证码，也不要下载安装任何陌生软件。如不确定，请先给子女打电话核实！</div>
+    </div>
+
+    <div class="rules">
+      <div class="rule">
+        <div class="rule-ico">&#128274;</div>
+        <div class="rule-txt">不输卡号和验证码</div>
+      </div>
+      <div class="rule">
+        <div class="rule-ico">&#128241;</div>
+        <div class="rule-txt">不装陌生安装包</div>
+      </div>
+      <div class="rule">
+        <div class="rule-ico">&#128222;</div>
+        <div class="rule-txt">先给子女打电话</div>
+      </div>
+    </div>
+
+    <button class="btn-main" onclick="safeLeave()">立即离开，返回安全页面</button>
+    <div class="sub-note">如您正在家中，守护盒已同步记录本次拦截并在控制台提醒家人</div>
+
+    <details>
+      <summary>子女/家人管理：如果确认是误拦，点这里展开操作</summary>
+      <div class="family-actions">
+        <button class="btn-sec" onclick="addWhitelist()">将该网址加入家庭白名单（永久放行）</button>
+        <button class="btn-sec" onclick="tempBypass()">临时暂停全部拦截 10 分钟（等同按板子 BOOT 键）</button>
+        <a class="btn-sec" id="dashLink" href="/">打开家庭守护盒管理台</a>
+      </div>
+      <div class="msg" id="actionMsg"></div>
+    </details>
+  </div>
+
+  <div class="footer">ESP32-S3 家庭防诈去广告 DNS 守护盒 · 本地硬件级实时拦截</div>
+</div>
+
+<script>
+let currentDomain = '';
+let boardIp = '';
+
+function safeLeave() {
+  if (window.history.length > 1) {
+    window.history.back();
+  } else {
+    window.close();
+    document.getElementById('actionMsg').className = 'msg ok';
+    document.getElementById('actionMsg').textContent = '请直接关闭当前浏览器标签页，切勿继续访问该网站。';
+  }
+}
+
+function showMsg(ok, text) {
+  const el = document.getElementById('actionMsg');
+  el.className = 'msg ' + (ok ? 'ok' : 'err');
+  el.textContent = text;
+}
+
+async function loadInfo() {
+  const qs = new URLSearchParams(window.location.search);
+  const qdom = qs.get('domain') || '';
+  const apiUrl = qdom ? ('/api/warn-info?domain=' + encodeURIComponent(qdom)) : '/api/warn-info';
+  try {
+    const res = await fetch(apiUrl, { cache: 'no-store' });
+    const d = await res.json();
+    currentDomain = d.domain || qdom || window.location.hostname;
+    boardIp = d.boardIp || d.apIp || '';
+    document.getElementById('dom').textContent = currentDomain;
+    document.getElementById('catBadge').textContent = d.categoryZh || '高危诈骗网站';
+    document.getElementById('riskBadge').textContent = '风险评分 ' + (d.risk ?? 90) + '/100';
+    if (d.hasAi) {
+      document.getElementById('aiBadge').style.display = 'inline-block';
+    }
+    document.getElementById('scamType').textContent = d.scamType || '高危风险提醒';
+    document.getElementById('advice').textContent = d.advice || '请勿输入敏感信息或转账，请先联系家人确认！';
+    if (boardIp) {
+      document.getElementById('dashLink').href = 'http://' + boardIp + '/';
+    }
+  } catch (e) {
+    currentDomain = qdom || window.location.hostname;
+    document.getElementById('dom').textContent = currentDomain;
+  }
+}
+
+async function addWhitelist() {
+  if (!currentDomain) return;
+  if (!confirm('确认将 ' + currentDomain + ' 加入家庭白名单吗？请务必确认该网站安全可信！')) return;
+  try {
+    const res = await fetch('/api/custom-rules', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'add', domain: currentDomain, category: 0 })
+    });
+    const d = await res.json();
+    if (d.ok) {
+      showMsg(true, '已加入白名单！等待约 10 秒 DNS 缓存过期后即可正常访问。');
+    } else {
+      showMsg(false, '操作失败：' + (d.error || '未知错误'));
+    }
+  } catch (e) {
+    showMsg(false, '请求失败，请打开管理台操作。');
+  }
+}
+
+async function tempBypass() {
+  if (!confirm('确认暂停全部拦截 10 分钟吗？10 分钟后会自动恢复保护。')) return;
+  try {
+    const res = await fetch('/api/bypass', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'on', minutes: 10 })
+    });
+    const d = await res.json();
+    if (d.ok) {
+      showMsg(true, '已临时暂停拦截 10 分钟（剩余 ' + d.bypassRemainSec + ' 秒），10 分钟后自动恢复。');
+    } else {
+      showMsg(false, '操作失败');
+    }
+  } catch (e) {
+    showMsg(false, '请求失败，请按板子上的 BOOT 键切换旁路模式。');
+  }
+}
+
+loadInfo();
+</script>
+</body>
+</html>
